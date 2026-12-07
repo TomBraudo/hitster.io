@@ -1,0 +1,4 @@
+#!/bin/sh
+# Push every commit. Never forces, and skips detached HEAD (such as mid-rebase).
+branch=$(git symbolic-ref -q --short HEAD) || exit 0
+git push -u origin "$branch" || echo "post-commit: push failed, the commit is only local" >&2

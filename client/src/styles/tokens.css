@@ -1,0 +1,41 @@
+@font-face {
+  font-family: Anybody;
+  src: url(/fonts/anybody-latin.woff2) format("woff2");
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Open Sans";
+  src: url(/fonts/opensans-latin.woff2) format("woff2");
+  font-weight: 300 800;
+  font-stretch: 75% 100%;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Open Sans";
+  src: url(/fonts/opensans-hebrew.woff2) format("woff2");
+  font-weight: 300 800;
+  font-stretch: 75% 100%;
+  font-display: swap;
+  unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+FB1D-FB4F;
+}
+
+:root {
+  --felt: #12453e;
+  --rail: #0c332e;
+  --ink: #0b2b27;
+  --blank: #f5f7f2;
+  --chalk: #a9c7be;
+
+  --d60: #ff7350;
+  --d70: #f2a922;
+  --d80: #ff8cc3;
+  --d90: #4fd0c0;
+  --d00: #b9d6f5;
+  --d10: #b79cf2;
+  --d20: #cbe54e;
+
+  --display: Anybody, sans-serif;
+  --text: "Open Sans", sans-serif;
+}

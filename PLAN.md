@@ -6,7 +6,7 @@ A Hitster-style party game with no physical cards. Everyone is in the same room:
 ## Decisions
 - **Music:** 30-second Deezer previews, played inside the game on the host's phone. No music account, extra device or phone passing.
 - **Nobody sees the song,** so the host plays normally and everyone except the active player can steal.
-- **Songs:** about 200 well-known international hits, 1960s to today, shuffled. No AI or location in v1.
+- **Songs:** about 200 well-known international hits, 1960s to today, shuffled. Each song is used once per game, including skipped and missed ones. If they ever run out, the most cards wins. No AI or location in v1.
 - **Language:** English. Titles and artists use automatic text direction, so Hebrew displays correctly.
 - **Name:** a placeholder, kept in one setting.
 - **My defaults for the two questions left open:** a token needs both title and artist, and another player can overrule a wrongly rejected answer.
@@ -20,7 +20,7 @@ A Hitster-style party game with no physical cards. Everyone is in the same room:
    - Everyone else has 10 seconds to tap "Steal". It costs 1 token; the first tap gets first choice, and each slot can be claimed once.
    - The song is revealed. If the active player is right, they keep the card; otherwise a correct stealer gets it. Same-year songs can go in either order.
    - A correct title and artist earn 1 token (max 5).
-4. **Other token uses:** 1 to skip a song, 3 to take a card automatically.
+4. **Other token uses:** 1 to skip a song. 3 to take the current song as a card without guessing, which uses the turn.
 5. **Song won't play:** the server swaps it for free. The host also has a "Different song" button.
 6. **Someone drops out:** their place is held, and the host can skip or remove them. If the host's phone disconnects, the game pauses until it returns.
 
