@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, TypeAdapter
 
-# Phone to server
+# Phone to server. A song_number says which song the tap was meant for.
 
 
 class Create(BaseModel):
@@ -22,6 +22,9 @@ class Rejoin(BaseModel):
     type: Literal["rejoin"]
     code: str
     secret: str
+    # A higher attempt from the same tab wins, whatever order they arrive in.
+    tab: str = Field("", max_length=40)
+    attempt: int = 0
 
 
 class Ping(BaseModel):
@@ -35,6 +38,7 @@ class Start(BaseModel):
 
 class LockIn(BaseModel):
     type: Literal["lock_in"]
+    song_number: int
     slot: int
     title: str = Field("", max_length=200)
     artist: str = Field("", max_length=200)
@@ -42,6 +46,7 @@ class LockIn(BaseModel):
 
 class SkipSong(BaseModel):
     type: Literal["skip_song"]
+    song_number: int
 
 
 class StealSong(BaseModel):
@@ -67,6 +72,7 @@ class Replay(BaseModel):
 
 class DifferentSong(BaseModel):
     type: Literal["different_song"]
+    song_number: int
 
 
 class ClipFailed(BaseModel):
@@ -76,6 +82,7 @@ class ClipFailed(BaseModel):
 
 class SkipPlayer(BaseModel):
     type: Literal["skip_player"]
+    song_number: int
 
 
 class RemovePlayer(BaseModel):

@@ -7,7 +7,9 @@ const REFUSED = 4000;
 const REPLACED = 4001;
 const FIRST_RETRY = 500;
 const LAST_RETRY = 5000;
-const PING_EVERY = 10_000;
+const CONNECT_WITHIN = 10_000;
+// The server drops a phone that is silent for 12 seconds.
+const PING_EVERY = 5000;
 const ANSWER_WITHIN = 3000;
 
 export type LinkStatus =
@@ -23,6 +25,11 @@ export interface LinkEvents {
   onMessage(message: ServerMessage): void;
 }
 
+interface Seat {
+  code: string;
+  secret: string;
+}
+
 interface Outside {
   openSocket(): WebSocket;
   storage: Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -36,12 +43,16 @@ const browser = (): Outside => ({
 export function createLink(events: LinkEvents, outside: Outside = browser()) {
   let socket: WebSocket | null = null;
   let online = false;
+  // Kept here as well as in storage, which another tab may overwrite.
+  let seat: Seat | null = null;
+  const tab = Math.random().toString(36).slice(2);
+  let attempt = 0;
   let retryDelay = FIRST_RETRY;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let pingTimer: ReturnType<typeof setTimeout> | undefined;
   let answerTimer: ReturnType<typeof setTimeout> | undefined;
 
-  function savedRoom(): { code: string; secret: string } | null {
+  function savedSeat(): Seat | null {
     const text = outside.storage.getItem(SAVED);
     return text ? JSON.parse(text) : null;
   }
@@ -68,36 +79,39 @@ export function createLink(events: LinkEvents, outside: Outside = browser()) {
     current.onmessage = (event) => receive(JSON.parse(event.data));
     current.onclose = (event) => lost(event.code);
     // A socket can hang while connecting, too.
-    answerTimer = setTimeout(lost, PING_EVERY);
+    answerTimer = setTimeout(lost, CONNECT_WITHIN);
   }
 
   function rejoin(status: LinkStatus): boolean {
-    const room = savedRoom();
-    if (!room) return false;
-    open({ type: "rejoin", ...room }, status);
+    seat ??= savedSeat();
+    if (!seat) return false;
+    open({ type: "rejoin", ...seat, tab, attempt: ++attempt }, status);
     return true;
   }
 
   function receive(message: ServerMessage) {
     clearTimeout(answerTimer);
-    clearTimeout(pingTimer);
-    pingTimer = setTimeout(ping, PING_EVERY);
     if (message.type === "pong") return;
     if (message.type === "welcome") {
-      outside.storage.setItem(SAVED, JSON.stringify({ code: message.code, secret: message.secret }));
+      seat = { code: message.code, secret: message.secret };
+      outside.storage.setItem(SAVED, JSON.stringify(seat));
+      pingTimer = setTimeout(ping, PING_EVERY);
       online = true;
       retryDelay = FIRST_RETRY;
       events.onStatus("online");
     }
     events.onMessage(message);
     if (message.type === "error" && message.fatal) {
-      outside.storage.removeItem(SAVED);
+      if (seat && savedSeat()?.secret === seat.secret) outside.storage.removeItem(SAVED);
+      seat = null;
       lost(REFUSED);
     }
   }
 
   function ping() {
     socket?.send(JSON.stringify({ type: "ping" }));
+    clearTimeout(pingTimer);
+    pingTimer = setTimeout(ping, PING_EVERY);
     clearTimeout(answerTimer);
     answerTimer = setTimeout(lost, ANSWER_WITHIN);
   }
@@ -106,7 +120,7 @@ export function createLink(events: LinkEvents, outside: Outside = browser()) {
     letGo();
     if (code === REPLACED) {
       events.onStatus("replaced");
-    } else if (code === REFUSED || !savedRoom()) {
+    } else if (code === REFUSED || !seat) {
       events.onStatus("offline");
     } else {
       events.onStatus("reconnecting");
@@ -118,7 +132,7 @@ export function createLink(events: LinkEvents, outside: Outside = browser()) {
   return {
     /** Create or join a room. */
     enter(first: Create | Join) {
-      outside.storage.removeItem(SAVED);
+      seat = null;
       open(first, "connecting");
     },
     /** Go back to the saved room. False if there isn't one. */

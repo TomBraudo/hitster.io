@@ -26,6 +26,8 @@ class Phone:
             self.send(**first)
 
     def send(self, type, **fields):
+        if type in ("lock_in", "skip_song", "skip_player", "different_song") and self.state:
+            fields.setdefault("song_number", self.state["song_number"])
         self.socket.send(json.dumps({"type": type, **fields}))
 
     def receive(self, timeout=WAIT):

@@ -7,13 +7,13 @@ from fastapi import FastAPI, HTTPException, Response, WebSocket
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
-from app.connection import REFUSED, Connection, Disconnected
+from app.connection import REFUSED, TRY_AGAIN, Connection, Disconnected
 from app.game.engine import RuleError, Song
 from app.messages import Action, Create, Error, Join, Ping, Pong, Rejoin, client_message
 from app.limits import Limiter
 from app.music.deezer import PreviewUnavailable, get_preview_url
 from app.music.songs import load_songs
-from app.rooms import GetPreview, Member, Room, Rooms, Settings
+from app.rooms import GetPreview, Member, OldAttempt, Room, Rooms, Settings
 
 CLIENT_DIST = Path(__file__).resolve().parents[2] / "client" / "dist"
 MAX_MESSAGE = 4000
@@ -64,8 +64,8 @@ def create_app(songs: list[Song] | None = None, get_preview: GetPreview | None =
                     tries.add(address)
                     raise
                 return room, room.join(name, connection)
-            case Rejoin(code=code, secret=secret):
-                return rooms.rejoin(code, secret, connection)
+            case Rejoin():
+                return rooms.rejoin(message, connection)
         raise RuleError("Join a room first")
 
     @app.websocket("/ws")
@@ -76,19 +76,18 @@ def create_app(songs: list[Song] | None = None, get_preview: GetPreview | None =
         recent = Limiter(MESSAGES_PER_SECOND, 1)
         room = member = None
 
-        async def receive() -> str:
-            text = await connection.receive()
+        async def receive(seconds: float) -> str:
+            async with asyncio.timeout(seconds):
+                text = await connection.receive()
             if len(text) > MAX_MESSAGE or recent.full():
-                raise Refused("Too many messages")
+                raise Flooded
             recent.add()
             return text
 
         try:
-            async with asyncio.timeout(config.enter_seconds):
-                first = await receive()
-            room, member = enter(first, connection, address)
+            room, member = enter(await receive(config.enter_seconds), connection, address)
             while True:
-                text = await receive()
+                text = await receive(config.quiet_seconds)
                 try:
                     message = client_message.validate_json(text)
                     if isinstance(message, Ping):
@@ -101,11 +100,12 @@ def create_app(songs: list[Song] | None = None, get_preview: GetPreview | None =
                     connection.send(Error(message=str(error)))
         except Disconnected:
             pass
-        except TimeoutError:
-            refuse(connection, "Join a room first")
+        except (TimeoutError, Flooded, OldAttempt):
+            # Not a refusal: a phone that was asleep must be able to take its place back.
+            connection.close(TRY_AGAIN)
         except ValidationError:
             refuse(connection, "The server didn't understand that")
-        except (RuleError, Refused) as error:
+        except RuleError as error:
             refuse(connection, str(error))
         finally:
             if room and member:
@@ -117,8 +117,8 @@ def create_app(songs: list[Song] | None = None, get_preview: GetPreview | None =
     return app
 
 
-class Refused(Exception):
-    """The phone broke a limit, so hang up."""
+class Flooded(Exception):
+    """Too many messages, or one that's too long."""
 
 
 def refuse(connection: Connection, reason: str) -> None:

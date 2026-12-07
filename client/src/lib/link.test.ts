@@ -80,7 +80,7 @@ test("takes its place back after a drop", () => {
   expect(link.send({ type: "steal" })).toBe(false);
   vi.advanceTimersByTime(500);
   latest().open();
-  expect(latest().sent).toEqual([rejoin]);
+  expect(latest().sent).toEqual([expect.objectContaining(rejoin)]);
   latest().deliver(welcome);
   expect(events.onStatus).toHaveBeenLastCalledWith("online");
 });
@@ -101,7 +101,7 @@ test("a refreshed page resumes by itself", () => {
   const link = makeLink();
   expect(link.resume()).toBe(true);
   latest().open();
-  expect(latest().sent).toEqual([rejoin]);
+  expect(latest().sent).toEqual([expect.objectContaining(rejoin)]);
 });
 
 test("nothing to resume on a first visit", () => {
@@ -188,5 +188,46 @@ test("waking a replaced tab doesn't fight the newer one", () => {
   latest().deliver(welcome);
   latest().drop(4001);
   link.wake();
+  expect(FakeSocket.all.length).toBe(2);
+});
+
+test("each rejoin has a higher attempt number", () => {
+  seated();
+  const attempts = [0, 1].map(() => {
+    latest().drop();
+    vi.advanceTimersByTime(5000);
+    latest().open();
+    return latest().sent[0] as unknown as { tab: string; attempt: number };
+  });
+  expect(attempts[1].tab).toBe(attempts[0].tab);
+  expect(attempts[1].attempt).toBeGreaterThan(attempts[0].attempt);
+});
+
+test("pings even while the server is talking", () => {
+  seated();
+  for (let i = 0; i < 12; i++) {
+    vi.advanceTimersByTime(1000);
+    latest().deliver({ type: "state" });
+  }
+  expect(latest().sent.filter((message) => message.type === "ping").length).toBe(2);
+});
+
+test("another tab's seat is left alone", () => {
+  seated();
+  const other = JSON.stringify({ code: "BBBB", secret: "other" });
+  saved.set("room", other);
+  latest().drop();
+  vi.advanceTimersByTime(500);
+  latest().open();
+  expect(latest().sent).toEqual([expect.objectContaining(rejoin)]);
+  latest().deliver({ type: "error", message: "Gone", fatal: true });
+  expect(saved.get("room")).toBe(other);
+});
+
+test("keeps trying when another tab clears the saved room", () => {
+  seated();
+  saved.clear();
+  latest().drop();
+  vi.advanceTimersByTime(500);
   expect(FakeSocket.all.length).toBe(2);
 });

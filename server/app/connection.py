@@ -7,9 +7,10 @@ from pydantic import BaseModel
 
 MAX_WAITING = 200
 
-# Close codes. The phone doesn't reconnect after any of these.
+# Close codes. The phone doesn't reconnect after the first two.
 REFUSED = 4000
 REPLACED = 4001
+TRY_AGAIN = 4008
 
 
 class Disconnected(Exception):

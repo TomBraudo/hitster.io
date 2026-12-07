@@ -264,3 +264,15 @@ def test_random_games_never_repeat_a_song():
                 assert years == sorted(years) and 0 <= player.tokens <= 5
             game.next_turn()
         assert game.winner_id
+
+
+def test_removing_the_winner_continues_the_game():
+    game = make()
+    game.player("b").timeline = [song(1960 + i) for i in range(4)]
+    game.lock_in("a", 0)
+    game.steal("b")
+    game.pick_steal("b", 2)
+    finish(game)
+    game.remove_player("b")
+    game.next_turn()
+    assert game.winner_id is None and game.active.id == "c"

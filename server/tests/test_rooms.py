@@ -178,7 +178,7 @@ def test_full_game_then_play_again(serve):
     phones = maya, dan = begin(serve(songs=songs, steal_seconds=0.02), "Maya", "Dan")
     by_id = {p.id: p for p in phones}
     for _ in range(10):
-        by_id[maya.state["active_id"]].send("lock_in", slot=0)
+        by_id[maya.state["active_id"]].send("lock_in", slot=0, song_number=maya.state["song_number"])
         maya.until_phase("reveal")
         maya.send("next_turn")
         if maya.until("state", lambda s: s["phase"] != "reveal")["phase"] == "finished":
@@ -344,6 +344,7 @@ def test_host_skips_a_player_who_left(serve):
     omer.send("skip_player")
     assert omer.error() == "Only the host can do that"
     dan.drop()
+    maya.until("state", lambda s: s["active_id"] == dan.id)
     maya.send("skip_player")
     assert omer.until("state", lambda s: s["active_id"] == omer.id)["phase"] == "placing"
 
@@ -406,11 +407,12 @@ def test_flooding_phone_is_cut_off(serve):
     except ConnectionClosed:
         pass
     dan.closed()
+    assert not any(m.get("fatal") for m in dan.received)  # it may come back
     maya.until("state", lambda s: not s["players"][1]["connected"])
 
 
 def test_silent_phone_is_cut_off(serve):
-    assert serve(enter_seconds=0.1).phone().closed() == 4000
+    assert serve(enter_seconds=0.1).phone().closed() == 4008
 
 
 @pytest.mark.parametrize("text", ["", "hello", "[]", '{"type": "nope"}', '{"type": "start"}', '{"type": "lock_in", "slot": 0, "title": "%s"}' % ("x" * 201)])
@@ -424,10 +426,78 @@ def test_nonsense_is_survived(serve, text):
 def test_huge_message_is_cut_off(serve):
     [maya] = serve().lobby("Maya")
     maya.socket.send("x" * 5000)
-    assert maya.closed() == 4000
+    assert maya.closed() == 4008
 
 
 def test_server_has_a_room_limit(serve):
     table = serve(max_rooms=1)
     table.lobby("Maya")
     assert table.phone(type="create", name="Dan").error() == "The server is full. Try again later."
+
+
+def test_quiet_phone_counts_as_gone(serve):
+    maya, dan, omer = begin(serve(quiet_seconds=0.5))
+    for _ in range(4):
+        time.sleep(0.2)
+        dan.settle()
+    assert dan.state["paused"]  # the host's phone has said nothing
+
+
+# Found in review
+
+
+def test_actions_meant_for_an_earlier_song_are_refused(serve):
+    maya, *_ = begin(serve())
+    maya.send("different_song")
+    maya.until("state")
+    for action in ({"type": "lock_in", "slot": 0}, {"type": "skip_song"}, {"type": "skip_player"}, {"type": "different_song"}):
+        maya.send(**action, song_number=1)
+        assert maya.error() == "The song just changed"
+    state = maya.settle()
+    assert (state["phase"], state["song_number"], state["players"][0]["tokens"]) == ("placing", 2, 2)
+
+
+def test_taps_after_the_game_ends_get_an_error(serve):
+    maya, dan = begin(serve(), "Maya", "Dan")
+    maya.send("skip_player")
+    maya.until("state", lambda s: s["active_id"] == dan.id)
+    maya.send("remove_player", player_id=dan.id)
+    maya.until_phase("finished")
+    for action in ("count_it", "replay", "next_turn"):
+        maya.send(action)
+        assert maya.error() == "There's no game running"
+
+
+@pytest.mark.parametrize("typed, shown", [("Maya 👩\u200d🎤", "Maya 👩\u200d🎤"), ("\u200fנועה", "נועה"), ("Da\u202en\x07", "Dan")])
+def test_emoji_and_hebrew_names(serve, typed, shown):
+    [phone] = serve().lobby(typed)
+    assert names(phone.state) == [shown]
+
+
+def test_invisible_name_is_refused(serve):
+    assert serve().phone(type="create", name="\u200d\u200f").error() == "Enter a name"
+
+
+def test_late_rejoin_from_an_abandoned_socket_is_ignored(serve):
+    table = serve()
+    [maya] = table.lobby("Maya")
+    seat = {"type": "rejoin", "code": maya.welcome["code"], "secret": maya.welcome["secret"]}
+    current = table.seat(**seat, tab="one", attempt=2)
+    assert table.phone(**seat, tab="one", attempt=1).closed() == 4008
+    assert current.settle()["players"][0]["connected"]
+    table.seat(**seat, tab="two", attempt=1)
+    assert current.closed() == 4001
+
+
+def test_broken_songs_are_swapped_again_on_the_next_turn(serve):
+    class Patchy(Deezer):
+        async def __call__(self, track_id):
+            self.asked.append(track_id)
+            if len(self.asked) != 4 and len(self.asked) < 6:
+                raise PreviewUnavailable
+            return "https://clips.test/a.mp3"
+
+    maya, *_ = begin(serve(get_preview=Patchy()))
+    assert maya.until("play")["song_number"] == 4
+    maya.send("skip_player")
+    assert maya.until("play")["song_number"] == 6

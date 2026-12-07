@@ -4,6 +4,7 @@ import asyncio
 import random
 import secrets
 import time
+import unicodedata
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 
@@ -21,6 +22,7 @@ from app.messages import (
     Play,
     PlayerView,
     RemovePlayer,
+    Rejoin,
     Replay,
     Reveal,
     SkipPlayer,
@@ -57,6 +59,8 @@ class Settings:
     empty_room_seconds: float = 30 * 60
     # How long a new connection has to create or join a room.
     enter_seconds: float = 10
+    # Phones ping every 5 seconds. One silent for this long has gone.
+    quiet_seconds: float = 12
     # Failed joins and new rooms, per network address. A whole party can share one.
     tries_per_minute: int = 30
     max_rooms: int = 200
@@ -68,6 +72,19 @@ class Member:
     connection: Connection | None = None
     id: str = field(default_factory=lambda: secrets.token_hex(4))
     secret: str = field(default_factory=lambda: secrets.token_urlsafe(16))
+    tab: str = ""
+    attempt: int = 0
+
+
+class OldAttempt(Exception):
+    """A rejoin from a socket the phone has already given up on."""
+
+
+def clean_name(name: str) -> str:
+    """Drop control and text-direction characters, but keep the joiner inside emoji."""
+    name = " ".join(name.split())
+    name = "".join(c for c in name if c == "\u200d" or unicodedata.category(c)[0] != "C").strip()
+    return name if any(unicodedata.category(c)[0] not in "CZM" for c in name) else ""
 
 
 class Room:
@@ -102,8 +119,8 @@ class Room:
     # Coming and going
 
     def join(self, name: str, connection: Connection) -> Member:
-        name = " ".join(name.split())
-        if not name or not name.isprintable():
+        name = clean_name(name)
+        if not name:
             raise RuleError("Enter a name")
         if len(name) > MAX_NAME:
             raise RuleError(f"Names can be up to {MAX_NAME} characters")
@@ -118,14 +135,17 @@ class Room:
         self._attach(member, connection)
         return member
 
-    def rejoin(self, secret: str, connection: Connection) -> Member:
-        for member in self.members:
-            if secrets.compare_digest(member.secret.encode(), secret.encode()):
-                if member.connection:
-                    member.connection.close(REPLACED)
-                self._attach(member, connection)
-                return member
-        raise RuleError(NOT_IN_ROOM)
+    def rejoin(self, request: Rejoin, connection: Connection) -> Member:
+        member = next((m for m in self.members if secrets.compare_digest(m.secret.encode(), request.secret.encode())), None)
+        if member is None:
+            raise RuleError(NOT_IN_ROOM)
+        if request.tab and request.tab == member.tab and request.attempt <= member.attempt:
+            raise OldAttempt
+        member.tab, member.attempt = request.tab, request.attempt
+        if member.connection:
+            member.connection.close(REPLACED)
+        self._attach(member, connection)
+        return member
 
     def disconnect(self, member: Member, connection: Connection) -> None:
         if member.connection is not connection:
@@ -181,10 +201,12 @@ class Room:
         elif isinstance(action, RemovePlayer):
             self._require_host(member)
             self._remove(action.player_id)
-        elif self.game is None:
-            raise RuleError("The game hasn't started")
+        elif not self.playing:
+            raise RuleError("There's no game running")
         else:
             self._play(self.game, member, action)
+        if not isinstance(action, ClipFailed | Replay):
+            self._swaps = 0
         self._update()
 
     def _start(self, target: int) -> None:
@@ -193,10 +215,11 @@ class Room:
         self.game = Game([m.id for m in self.members], self.settings.songs, target)
 
     def _play(self, game: Game, member: Member, action: Action) -> None:
+        if isinstance(action, LockIn | SkipSong | SkipPlayer | DifferentSong) and action.song_number != self._song_number:
+            raise RuleError("The song just changed")
         match action:
             case LockIn():
                 game.lock_in(member.id, action.slot, action.title, action.artist)
-                self._swaps = 0
                 self._steal_timer.start(self.settings.steal_seconds)
             case SkipSong():
                 game.skip_song(member.id)
@@ -383,12 +406,12 @@ class Rooms:
             raise RuleError("No room with that code")
         return room
 
-    def rejoin(self, code: str, secret: str, connection: Connection) -> tuple[Room, Member]:
-        room = self._rooms.get(code)
+    def rejoin(self, request: Rejoin, connection: Connection) -> tuple[Room, Member]:
+        room = self._rooms.get(request.code)
         if room is None:
             # The same answer as for a wrong secret, so this can't be used to find rooms.
             raise RuleError(NOT_IN_ROOM)
-        return room, room.rejoin(secret, connection)
+        return room, room.rejoin(request, connection)
 
     def _new_code(self) -> str:
         while True:

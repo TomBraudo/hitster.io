@@ -217,7 +217,10 @@ class Game:
         elif self.phase is Phase.STEALING:
             self.turn.steals = [s for s in self.turn.steals if s.player_id != player_id]
         self.players.remove(player)
+        if self.winner_id == player_id:
+            self.winner_id = None
         if len(self.players) < MIN_PLAYERS:
+            self.active_index = 0
             self.phase = Phase.FINISHED
             return
         if index < self.active_index:

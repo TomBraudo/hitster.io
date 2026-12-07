@@ -62,6 +62,8 @@ export interface Rejoin {
   type: "rejoin";
   code: string;
   secret: string;
+  tab?: string;
+  attempt?: number;
 }
 /**
  * This interface was referenced by `Messages`'s JSON-Schema
@@ -84,6 +86,7 @@ export interface Start {
  */
 export interface LockIn {
   type: "lock_in";
+  song_number: number;
   slot: number;
   title?: string;
   artist?: string;
@@ -94,6 +97,7 @@ export interface LockIn {
  */
 export interface SkipSong {
   type: "skip_song";
+  song_number: number;
 }
 /**
  * This interface was referenced by `Messages`'s JSON-Schema
@@ -137,6 +141,7 @@ export interface Replay {
  */
 export interface DifferentSong {
   type: "different_song";
+  song_number: number;
 }
 /**
  * This interface was referenced by `Messages`'s JSON-Schema
@@ -152,6 +157,7 @@ export interface ClipFailed {
  */
 export interface SkipPlayer {
   type: "skip_player";
+  song_number: number;
 }
 /**
  * This interface was referenced by `Messages`'s JSON-Schema
