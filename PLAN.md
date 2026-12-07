@@ -20,7 +20,7 @@ A Hitster-style party game with no physical cards. Everyone is in the same room:
    - Everyone else has 10 seconds to tap "Steal". It costs 1 token; the first tap gets first choice, and each slot can be claimed once.
    - The song is revealed. If the active player is right, they keep the card; otherwise a correct stealer gets it. Same-year songs can go in either order.
    - A correct title and artist earn 1 token (max 5).
-4. **Other token uses:** 1 to skip a song. 3 to take the current song as a card without guessing, which uses the turn.
+4. **Other token use:** 1 to skip a song.
 5. **Song won't play:** the server swaps it for free. The host also has a "Different song" button.
 6. **Someone drops out:** their place is held, and the host can skip or remove them. If the host's phone disconnects, the game pauses until it returns.
 

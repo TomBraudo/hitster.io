@@ -167,16 +167,6 @@ def test_skip_and_swap():
         game.skip_song("a")
 
 
-def test_buy_card():
-    game = make()
-    with pytest.raises(RuleError):
-        game.buy_card("a")
-    game.active.tokens = 3
-    game.buy_card("a")
-    assert game.phase is Phase.REVEAL and game.active.tokens == 0
-    assert [s.year for s in game.active.timeline] == [1970, 1980, 1985, 1990]
-
-
 def test_stealer_can_win():
     game = make()
     game.player("b").timeline = [song(1960 + i) for i in range(4)]

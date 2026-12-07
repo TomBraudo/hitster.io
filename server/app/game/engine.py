@@ -10,7 +10,6 @@ START_TOKENS = 2
 MAX_TOKENS = 5
 STEAL_COST = 1
 SKIP_COST = 1
-BUY_COST = 3
 TARGETS = (5, 7, 10)
 MIN_PLAYERS, MAX_PLAYERS = 2, 8
 
@@ -108,12 +107,6 @@ class Game:
         self._require_active(player_id)
         self._pay(self.active, SKIP_COST)
         self.swap_song()
-
-    def buy_card(self, player_id: str) -> None:
-        """Take the current song without placing it. This uses the turn."""
-        self._require_active(player_id)
-        self._pay(self.active, BUY_COST)
-        self._finish_turn(self.active)
 
     # Stealing
 
