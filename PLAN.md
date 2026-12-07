@@ -52,7 +52,7 @@ The project lives in `~/hitster.io` in WSL. FastAPI serves the built website and
 | `server/app/game/engine.py` | Pure rules: turns, placement, steals, tokens, winning |
 | `server/app/game/check_answer.py` | Typo-tolerant title and artist check |
 | `server/app/music/deezer.py` | Gets a fresh preview link; kept separate so the source can be swapped |
-| `server/data/songs.json` | Title, artist, original year, aliases, Deezer track ID |
+| `server/data/songs.json` | Title, artists, original year, aliases, Deezer track ID |
 | `server/scripts/verify_songs.py` | Checks years against MusicBrainz and that each preview exists |
 | `server/tests/` | pytest tests |
 | `client/src/screens/` | Home, Lobby, Turn, Steal, Reveal, Winner |
