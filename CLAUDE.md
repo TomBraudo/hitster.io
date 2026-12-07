@@ -14,3 +14,5 @@
 - Load Node first: `. ~/.nvm/nvm.sh`. Without it, the shell finds a different `npm` and no `node`.
 - From `server/`: `uv run pytest`, and `uv run uvicorn app.main:app --host 0.0.0.0 --port 8000`. It serves `client/dist`, so run `npm run build` in `client/` first.
 - Phones reach WSL through a Windows port proxy to the WSL IP, which can change after a restart.
+- After changing `server/app/messages.py`, run `npm run types` in `client/`. `src/lib/messages.ts` is generated.
+- Client tests: `npm test` in `client/`.

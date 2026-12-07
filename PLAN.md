@@ -17,7 +17,7 @@ A Hitster-style party game with no physical cards. Everyone is in the same room:
 3. **Each turn:**
    - The host's phone plays the clip and shows only "Mystery song". The host or active player can replay it.
    - The active player drags the mystery song into place in their timeline, can type the title and artist, and locks in.
-   - Everyone else has 10 seconds to tap "Steal". It costs 1 token; the first tap gets first choice, and each slot can be claimed once.
+   - Everyone else has 10 seconds to tap "Steal". It costs 1 token; the first tap gets first choice, and each slot can be claimed once. Each stealer has 15 seconds to pick.
    - The song is revealed. If the active player is right, they keep the card; otherwise a correct stealer gets it. Same-year songs can go in either order.
    - A correct title and artist earn 1 token (max 5).
 4. **Other token use:** 1 to skip a song.
@@ -48,7 +48,7 @@ The project lives in `~/hitster.io` in WSL. FastAPI serves the built website and
 |---|---|
 | `server/app/main.py` | FastAPI app, WebSocket endpoint, rate limits |
 | `server/app/messages.py` | Pydantic models for every message |
-| `server/app/rooms.py` | Codes, joining, reconnecting, timers, expiry, per-player views |
+| `server/app/rooms.py` | Codes, joining, reconnecting, timers, expiry, what phones see |
 | `server/app/game/engine.py` | Pure rules: turns, placement, steals, tokens, winning |
 | `server/app/game/check_answer.py` | Typo-tolerant title and artist check |
 | `server/app/music/deezer.py` | Gets a fresh preview link; kept separate so the source can be swapped |
