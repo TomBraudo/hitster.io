@@ -36,6 +36,15 @@
   --d10: #b79cf2;
   --d20: #cbe54e;
 
+  --small: 14px;
+  --body: 16px;
+  --large: 20px;
+  --title: 32px;
+  --huge: 64px;
+
+  --edge: 20px;
+  --gap: 12px;
+
   --display: Anybody, sans-serif;
   --text: "Open Sans", sans-serif;
 }

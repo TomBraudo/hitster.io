@@ -35,10 +35,21 @@ export async function unlockSound() {
   await audio.play();
 }
 
-export async function playClip(url: string) {
+export type PlayResult = "playing" | "failed" | "needs tap" | "replaced";
+
+export async function playClip(url: string): Promise<PlayResult> {
   audio.src = url;
   hideTitle();
-  await audio.play();
+  try {
+    await audio.play();
+    return "playing";
+  } catch (error) {
+    const name = error instanceof Error ? error.name : "";
+    if (name === "NotAllowedError") return "needs tap";
+    // A newer clip, or stopClip(), interrupted this one.
+    if (name === "AbortError") return "replaced";
+    return "failed";
+  }
 }
 
 export function stopClip() {

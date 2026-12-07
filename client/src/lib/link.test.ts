@@ -231,3 +231,16 @@ test("keeps trying when another tab clears the saved room", () => {
   vi.advanceTimersByTime(500);
   expect(FakeSocket.all.length).toBe(2);
 });
+
+test("leaving forgets the room and stays away", () => {
+  const link = seated();
+  expect(link.savedCode()).toBe("KQZM");
+  const left = latest();
+  link.leave();
+  link.wake();
+  vi.advanceTimersByTime(60_000);
+  expect(left.closed).toBe(true);
+  expect(FakeSocket.all.length).toBe(1);
+  expect(events.onStatus).toHaveBeenLastCalledWith("offline");
+  expect(link.savedCode()).toBe(null);
+});

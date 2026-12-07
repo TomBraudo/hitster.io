@@ -5,10 +5,11 @@
 body {
   background: var(--felt);
   color: var(--blank);
-  font: 16px/1.4 var(--text);
+  font: var(--body) / 1.4 var(--text);
 }
 h1 {
-  font: 700 32px/1.05 var(--display);
+  font: 700 var(--title) / 1.05 var(--display);
+  font-stretch: 90%;
 }
 button {
   min-height: 56px;
@@ -17,11 +18,14 @@ button {
   border-radius: 28px;
   background: var(--blank);
   color: var(--ink);
-  font: 700 20px/1 var(--text);
+  font: 700 var(--large) / 1.1 var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
 }
 button:disabled {
   background: var(--rail);
   color: var(--chalk);
+  cursor: default;
 }
 :focus-visible {
   outline: 3px solid var(--blank);
@@ -29,7 +33,7 @@ button:disabled {
 }
 .sound-test {
   min-height: 100dvh;
-  padding: 28px 20px 24px;
+  padding: 28px var(--edge) 24px;
   display: grid;
   grid-template-rows: auto auto 1fr auto;
   gap: 16px;

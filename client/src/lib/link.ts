@@ -102,10 +102,14 @@ export function createLink(events: LinkEvents, outside: Outside = browser()) {
     }
     events.onMessage(message);
     if (message.type === "error" && message.fatal) {
-      if (seat && savedSeat()?.secret === seat.secret) outside.storage.removeItem(SAVED);
-      seat = null;
-      lost(REFUSED);
+      giveUpSeat();
     }
+  }
+
+  function giveUpSeat() {
+    if (seat && savedSeat()?.secret === seat.secret) outside.storage.removeItem(SAVED);
+    seat = null;
+    lost(REFUSED);
   }
 
   function ping() {
@@ -137,6 +141,10 @@ export function createLink(events: LinkEvents, outside: Outside = browser()) {
     },
     /** Go back to the saved room. False if there isn't one. */
     resume: () => rejoin("connecting"),
+    /** The room a refreshed page would go back to. */
+    savedCode: () => savedSeat()?.code ?? null,
+    /** Leave for good on this phone. The host still sees the empty place. */
+    leave: giveUpSeat,
     /** False if the message couldn't be sent. Nothing is queued: the game may have moved on. */
     send(message: ClientMessage): boolean {
       if (!online || !socket) return false;

@@ -1,0 +1,464 @@
+/* Screens: a scrolling area, with the controls in a rail within thumb reach. */
+.screen {
+  height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 28px var(--edge) var(--gap);
+}
+.rail {
+  background: var(--rail);
+  padding: 16px var(--edge) max(20px, env(safe-area-inset-bottom));
+  display: grid;
+  gap: var(--gap);
+}
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--gap);
+}
+.two.uneven {
+  grid-template-columns: 2fr 3fr;
+}
+.uneven button {
+  padding: 0 8px;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--gap);
+}
+header > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sub,
+small {
+  color: var(--chalk);
+}
+header .sub {
+  margin-top: 6px;
+}
+small {
+  font-size: var(--small);
+}
+
+/* Controls */
+button.quiet,
+button.small {
+  min-height: 48px;
+  background: none;
+  color: inherit;
+  box-shadow: inset 0 0 0 2px var(--chalk);
+  font-size: var(--body);
+}
+button.small {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+}
+button.quiet:disabled {
+  color: var(--chalk);
+  box-shadow: inset 0 0 0 2px #2a5a52;
+}
+.rail > button:disabled:not(.quiet) {
+  background: #1b4f47;
+}
+label {
+  display: grid;
+  gap: 4px;
+  color: var(--chalk);
+  font-size: var(--small);
+}
+input {
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  border: 2px solid var(--chalk);
+  border-radius: 8px;
+  background: none;
+  color: var(--blank);
+  font: var(--body) var(--text);
+}
+.code-input {
+  font: 800 var(--large) var(--display);
+  font-stretch: 120%;
+  letter-spacing: 0.1em;
+}
+.pick {
+  border: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.pick legend {
+  padding-bottom: 6px;
+  color: var(--chalk);
+  font-size: var(--small);
+}
+.pick label {
+  position: relative;
+}
+.pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pick span {
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 24px;
+  box-shadow: inset 0 0 0 2px var(--chalk);
+  color: var(--blank);
+  font-size: var(--body);
+  font-weight: 700;
+}
+.pick input:checked + span {
+  background: var(--blank);
+  color: var(--ink);
+}
+.pick input:focus-visible + span {
+  outline: 3px solid var(--blank);
+  outline-offset: 3px;
+}
+
+/* Songs. Nearly square, so they never look like buttons. */
+.timeline {
+  position: relative;
+  margin-top: 20px;
+}
+.spine {
+  height: 52px;
+  margin-bottom: 3px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-radius: 3px;
+  color: var(--ink);
+}
+.spine b {
+  flex: none;
+  width: 66px;
+  font: 800 var(--large) / 1 var(--display);
+  font-stretch: 110%;
+}
+.spine span {
+  min-width: 0;
+  flex: 1;
+  font-stretch: 75%;
+  line-height: 1.35;
+}
+.spine strong,
+.spine small,
+.blank span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.spine small {
+  margin-top: -2px;
+  color: inherit;
+}
+.blank {
+  background: var(--blank);
+  font-weight: 700;
+}
+.blank span {
+  font-stretch: 100%;
+}
+.placing .spine {
+  position: absolute;
+  inset: 0 0 auto;
+  margin: 0;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.placing .mine {
+  z-index: 1;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mine::after {
+  content: "";
+  width: 20px;
+  height: 14px;
+  border: solid var(--ink);
+  border-width: 2px 0;
+  background: linear-gradient(var(--ink), var(--ink)) center / 100% 2px no-repeat;
+}
+.placing .held {
+  cursor: grabbing;
+  transition: none;
+  box-shadow: 0 8px 20px rgb(4 24 21 / 0.55);
+}
+
+/* Home: the game's name is the mystery song in a stack of decades. */
+.hero {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-bottom: 3px;
+}
+.slab {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--edge);
+  color: var(--ink);
+  font: 800 var(--large) / 1 var(--display);
+  font-stretch: 120%;
+}
+h1.slab {
+  flex: none;
+  height: 84px;
+  background: var(--blank);
+  font-size: var(--title);
+  font-stretch: 100%;
+}
+.refusal {
+  font-weight: 700;
+}
+
+/* Lobby */
+.invite {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--gap);
+  margin-top: 16px;
+}
+.code {
+  font: 900 clamp(40px, 15vw, var(--huge)) / 1 var(--display);
+  font-stretch: 100%;
+}
+.qr {
+  flex: none;
+  width: 112px;
+}
+.qr svg {
+  display: block;
+}
+.address {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.share {
+  width: 100%;
+  margin-top: var(--gap);
+}
+.invite ~ h2 {
+  margin-top: 20px;
+}
+.joined {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: var(--large);
+  font-weight: 600;
+}
+.people {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0;
+}
+.people li {
+  min-height: 48px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--gap);
+  font-size: var(--large);
+  font-weight: 600;
+}
+.people small {
+  font-weight: 400;
+}
+.people div small {
+  display: block;
+}
+.rules {
+  display: grid;
+  gap: 8px;
+}
+h2 {
+  font: 700 var(--large) / 1.1 var(--display);
+}
+
+/* Stealing */
+.seconds b {
+  font: 800 var(--title) / 1 var(--display);
+}
+
+/* The one big moment */
+.reveal {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.band {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  padding-left: var(--edge);
+  color: var(--ink);
+  font: 800 var(--title) / 1 var(--display);
+  font-stretch: 120%;
+  transition: flex-grow 0.28s cubic-bezier(0.6, 0, 0.2, 1);
+}
+.band.shut {
+  flex-grow: 0;
+}
+.result {
+  min-height: 100dvh;
+  padding: 28px max(var(--edge), calc(50vw - 220px)) max(20px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  color: var(--ink);
+}
+.result > .song {
+  margin: auto 0;
+}
+.year {
+  margin-bottom: 20px;
+  /* Four digits are about 1.5 times as wide as they are tall. */
+  font: 900 min((100vw - 2 * var(--edge)) / 1.5, 280px, 34vh) / 0.9 var(--display);
+  font-stretch: 50%;
+  transform-origin: bottom;
+  animation: land 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes land {
+  from {
+    transform: scaleY(0.3);
+  }
+}
+.result h1 {
+  font: 800 var(--title) / 1.1 var(--text);
+  font-stretch: 80%;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.result p {
+  text-align: left;
+}
+.result .by,
+.who {
+  font-size: var(--large);
+}
+.who {
+  font-weight: 700;
+}
+.result button {
+  background: var(--ink);
+  color: var(--blank);
+}
+.result button.quiet {
+  background: none;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.result :focus-visible {
+  outline-color: var(--ink);
+}
+
+/* Over everything */
+dialog {
+  width: min(440px, 100vw - 32px);
+  max-height: 85dvh;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--rail);
+  color: var(--blank);
+}
+dialog::backdrop {
+  background: rgb(4 24 21 / 0.7);
+}
+.panel {
+  padding: 24px var(--edge);
+  display: grid;
+  gap: var(--gap);
+}
+.panel .people {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.panel li div {
+  line-height: 1.2;
+}
+.notices {
+  position: fixed;
+  inset: 12px 12px auto;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.notices p {
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--blank);
+  font-weight: 600;
+}
+.tap {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  background: rgb(4 24 21 / 0.7);
+}
+
+/* Short phones: give the timeline more room. */
+@media (max-height: 700px) {
+  .main {
+    padding-top: 16px;
+  }
+  .rail {
+    padding-top: 10px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  .rail button,
+  .rail button.quiet {
+    min-height: 44px;
+  }
+  .rail input {
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

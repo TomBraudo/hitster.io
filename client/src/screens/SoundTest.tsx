@@ -31,7 +31,8 @@ export function SoundTest() {
         const response = await fetch(`/api/sound-test/${i}`);
         if (!response.ok) throw new Error(`Server answered ${response.status}`);
         const { url } = (await response.json()) as { url: string };
-        await playClip(url);
+        const played = await playClip(url);
+        if (played !== "playing") throw new Error(played);
         setStatus(`Playing clip ${i + 1}`);
         await sleep(CLIP_SECONDS);
         stopClip();

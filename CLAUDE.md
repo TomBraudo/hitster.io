@@ -16,3 +16,5 @@
 - Phones reach WSL through a Windows port proxy to the WSL IP, which can change after a restart.
 - After changing `server/app/messages.py`, run `npm run types` in `client/`. `src/lib/messages.ts` is generated.
 - Client tests: `npm test` in `client/`.
+- Browser checks with Playwright need `export LD_LIBRARY_PATH=~/.cache/playwright-libs/usr/lib/x86_64-linux-gnu`. Its system libraries are unpacked there because installing them needs `sudo`.
+- The sound test page is at `/#sound-test`. It still has to pass on an iPhone.
