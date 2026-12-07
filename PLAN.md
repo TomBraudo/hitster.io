@@ -22,7 +22,7 @@ A Hitster-style party game with no physical cards. Everyone is in the same room:
    - A correct title and artist earn 1 token (max 5).
 4. **Other token use:** 1 to skip a song.
 5. **Song won't play:** the server swaps it for free. The host also has a "Different song" button.
-6. **Someone drops out:** their place is held, and the host can skip or remove them. If the host's phone disconnects, the game pauses until it returns.
+6. **Someone drops out:** their place is held, and the host can skip or remove them. If the host's phone disconnects, the game pauses until it returns. If the host chooses to leave, the next player becomes host.
 
 ## Checking typed answers
 - Ignore capitals, accents, punctuation, a leading "the", "feat." and anything in brackets.

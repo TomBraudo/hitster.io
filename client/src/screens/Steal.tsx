@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { act, useGame } from "../lib/game";
 import { Header } from "../parts/Header";
+import { Replay } from "../parts/Replay";
 import { Seconds } from "../parts/Seconds";
 import { PlacingTimeline, Timeline } from "../parts/Timeline";
 
@@ -26,6 +27,7 @@ export function Steal() {
         </div>
         <div className="rail">
           {state.pick_seconds_left !== null && <Seconds left={state.pick_seconds_left} />}
+          <Replay />
           <button disabled={taken.has(mySlot)} onClick={() => act({ type: "pick_steal", slot: mySlot })}>
             {taken.has(mySlot) ? "That place is taken" : "Lock in"}
           </button>
@@ -62,6 +64,7 @@ export function Steal() {
             <bdi>{nameOf(state.next_to_pick)}</bdi> is picking a place
           </p>
         )}
+        <Replay />
         {!isActive && open && !iAmStealing && (
           <button disabled={me!.tokens < 1} onClick={() => act({ type: "steal" })}>
             {me!.tokens < 1 ? "No tokens left to steal" : "Steal for 1 token"}

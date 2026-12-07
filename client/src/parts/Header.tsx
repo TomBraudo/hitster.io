@@ -1,9 +1,10 @@
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { act, leave, useGame } from "../lib/game";
 
 /** The screen's heading, and the Players panel with the scores and host controls. */
 export function Header({ title, children }: { title: ReactNode; children?: ReactNode }) {
   const panel = useRef<HTMLDialogElement>(null);
+  const [timesClosed, setTimesClosed] = useState(0);
   return (
     <header>
       <div>
@@ -13,8 +14,14 @@ export function Header({ title, children }: { title: ReactNode; children?: React
       <button className="small" onClick={() => panel.current?.showModal()}>
         Players
       </button>
-      <dialog ref={panel} aria-label="Players" onClick={(e) => e.target === panel.current && panel.current.close()}>
-        <PlayersPanel close={() => panel.current?.close()} />
+      <dialog
+        ref={panel}
+        aria-label="Players"
+        onClick={(e) => e.target === panel.current && panel.current.close()}
+        onClose={() => setTimesClosed((n) => n + 1)}
+      >
+        {/* A new key forgets any half-confirmed button. */}
+        <PlayersPanel key={timesClosed} close={() => panel.current?.close()} />
       </dialog>
     </header>
   );
@@ -75,7 +82,7 @@ function PlayersPanel({ close }: { close(): void }) {
       )}
       <Confirm
         label="Leave room"
-        again={isHost ? "Leave? The game can't go on without you" : "Leave? You can't rejoin this game"}
+        again={isHost && state.players.length > 1 ? "Leave? Someone else becomes host" : "Leave this room?"}
         onConfirm={leave}
       />
       <button onClick={close}>Close</button>
@@ -83,11 +90,16 @@ function PlayersPanel({ close }: { close(): void }) {
   );
 }
 
-/** A button that asks for a second tap. */
-function Confirm({ label, again, onConfirm }: { label: string; again: string; onConfirm(): void }) {
+/** A button that asks for a second tap within a few seconds. */
+export function Confirm({ label, again, onConfirm }: { label: string; again: string; onConfirm(): void }) {
   const [asked, setAsked] = useState(false);
+  useEffect(() => {
+    if (!asked) return;
+    const timer = setTimeout(() => setAsked(false), 4000);
+    return () => clearTimeout(timer);
+  }, [asked]);
   return (
-    <button className="quiet" onBlur={() => setAsked(false)} onClick={() => (asked ? onConfirm() : setAsked(true))}>
+    <button className="quiet" onClick={() => (asked ? onConfirm() : setAsked(true))}>
       {asked ? again : label}
     </button>
   );

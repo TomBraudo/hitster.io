@@ -25,7 +25,8 @@ export type ClientMessage =
   | DifferentSong
   | ClipFailed
   | SkipPlayer
-  | RemovePlayer;
+  | RemovePlayer
+  | Leave;
 /**
  * This interface was referenced by `Messages`'s JSON-Schema
  * via the `definition` "ServerMessage".
@@ -166,6 +167,15 @@ export interface SkipPlayer {
 export interface RemovePlayer {
   type: "remove_player";
   player_id: string;
+}
+/**
+ * Give up the seat for good. If the host leaves, the next player becomes host.
+ *
+ * This interface was referenced by `Messages`'s JSON-Schema
+ * via the `definition` "Leave".
+ */
+export interface Leave {
+  type: "leave";
 }
 /**
  * Keep the secret: it lets this phone take its place back.

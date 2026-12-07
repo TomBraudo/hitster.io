@@ -16,6 +16,7 @@ from app.messages import (
     CountIt,
     DifferentSong,
     Error,
+    Leave,
     LockIn,
     NextTurn,
     PickSteal,
@@ -95,6 +96,7 @@ class Room:
         self.game: Game | None = None
         self._steal_timer = Timer(self._steal_time_up)
         self._pick_timer = Timer(self._pick_time_up)
+        self._close_room = on_expire
         self._expiry = Timer(on_expire)
         self._picker: str | None = None
         self._turn: Turn | None = None
@@ -151,12 +153,15 @@ class Room:
         if member.connection is not connection:
             return  # Replaced by a newer connection, or removed.
         member.connection = None
+        self._pause_if_needed()
+        self._expire_if_empty()
+        self._broadcast()
+
+    def _pause_if_needed(self) -> None:
         if self.paused:
             self._steal_timer.pause()
             self._pick_timer.pause()
             self._stop_loading()
-        self._expire_if_empty()
-        self._broadcast()
 
     def _expire_if_empty(self) -> None:
         if not any(m.connection for m in self.members):
@@ -180,11 +185,29 @@ class Room:
             raise RuleError("That player isn't here")
         if member is self.host:
             raise RuleError("The host can't be removed")
+        self._give_up_seat(member, "The host removed you from the room")
+
+    def _leave(self, member: Member) -> None:
+        was_host = member is self.host
+        self._give_up_seat(member, "You left the room")
+        if not self.members:
+            self._steal_timer.stop()
+            self._pick_timer.stop()
+            self._stop_loading()
+            self._close_room()
+            return
+        self._expire_if_empty()
+        self._update()
+        if was_host and self.playing:
+            self._load_clip()
+        self._pause_if_needed()
+
+    def _give_up_seat(self, member: Member, goodbye: str) -> None:
         if self.playing:
-            self.game.remove_player(player_id)
+            self.game.remove_player(member.id)
         self.members.remove(member)
         if member.connection:
-            member.connection.send(Error(message="The host removed you from the room", fatal=True))
+            member.connection.send(Error(message=goodbye, fatal=True))
             member.connection.close(REFUSED)
             member.connection = None
 
@@ -193,6 +216,9 @@ class Room:
     def act(self, member: Member, action: Action) -> None:
         if member not in self.members:
             return  # Removed, with messages still on the way.
+        if isinstance(action, Leave):
+            self._leave(member)
+            return
         if self.paused:
             raise RuleError("Waiting for the host to come back")
         if isinstance(action, Start):
@@ -254,6 +280,10 @@ class Room:
         if member is not self.host and member.id != self.game.active.id:
             raise RuleError("Only the host or active player can do that")
 
+    @property
+    def _can_still_steal(self) -> bool:
+        return not self.game.turn.steals_closed and self.game.anyone_can_steal
+
     def _steal_time_up(self) -> None:
         self.game.close_steals()
         self._update()
@@ -268,13 +298,13 @@ class Room:
         if game is None:
             self._broadcast()
             return
-        if game.phase is Phase.STEALING and not game.anyone_can_steal:
+        # Not closed for good until the reveal: removing a stealer can free a place.
+        if game.phase is Phase.STEALING and not self._can_still_steal and game.next_to_pick is None:
             game.close_steals()
-        if game.phase is Phase.STEALING and game.turn.steals_closed and game.next_to_pick is None:
             game.reveal()
             self._closing_decades = [d for d in DECADES if d != game.turn.song.year // 10 * 10]
             random.shuffle(self._closing_decades)
-        if game.phase is not Phase.STEALING or game.turn.steals_closed:
+        if game.phase is not Phase.STEALING:
             self._steal_timer.stop()
         if game.phase in (Phase.REVEAL, Phase.FINISHED):
             self._stop_loading()
@@ -367,7 +397,7 @@ class Room:
         state.slot = game.turn.slot
         state.steals = [StealView(player_id=s.player_id, slot=s.slot) for s in game.turn.steals]
         state.next_to_pick = game.next_to_pick
-        state.steal_seconds_left = self._steal_timer.seconds_left
+        state.steal_seconds_left = self._steal_timer.seconds_left if self._can_still_steal else None
         state.pick_seconds_left = self._pick_timer.seconds_left
         if game.phase is Phase.REVEAL:
             turn = game.turn

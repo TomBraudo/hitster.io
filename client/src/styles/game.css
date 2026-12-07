@@ -416,12 +416,17 @@ dialog::backdrop {
   position: fixed;
   inset: 12px 12px auto;
   z-index: 2;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: center;
   pointer-events: none;
 }
 .notices p {
+  width: fit-content;
+  margin: 0 auto 8px;
   padding: 10px 16px;
   border-radius: 8px;
   background: var(--ink);

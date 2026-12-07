@@ -90,6 +90,12 @@ class RemovePlayer(BaseModel):
     player_id: str
 
 
+class Leave(BaseModel):
+    """Give up the seat for good. If the host leaves, the next player becomes host."""
+
+    type: Literal["leave"]
+
+
 Action = (
     Start
     | LockIn
@@ -103,6 +109,7 @@ Action = (
     | ClipFailed
     | SkipPlayer
     | RemovePlayer
+    | Leave
 )
 ClientMessage = Annotated[Create | Join | Rejoin | Ping | Action, Field(discriminator="type")]
 client_message = TypeAdapter(ClientMessage)

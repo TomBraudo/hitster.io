@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { resume, savedCode, turnOnSound, useGame, useSnapshot } from "./lib/game";
+import { useEffect, useRef, useState } from "react";
+import { leave, resume, savedCode, turnOnSound, useGame, useSnapshot } from "./lib/game";
+import { Confirm } from "./parts/Header";
 import { Home } from "./screens/Home";
 import { Lobby } from "./screens/Lobby";
 import { Reveal } from "./screens/Reveal";
@@ -12,7 +13,7 @@ const invitedTo = (new URLSearchParams(location.search).get("room") ?? "").toUpp
 if (!invitedTo || invitedTo === savedCode()) resume();
 
 export function App() {
-  const { status, state, code, notice, needsTap } = useSnapshot();
+  const { status, state, code, notice, needsTap, joining } = useSnapshot();
   const inRoom = state !== null;
   // Once in a room, a refresh should come back here rather than follow the old link.
   const [invite, setInvite] = useState(invitedTo);
@@ -36,20 +37,48 @@ export function App() {
       </main>
     );
   }
+  if (!state && status !== "offline" && !joining) {
+    return (
+      <main className="screen">
+        <div className="main">
+          <h1>Returning to your room</h1>
+          <p className="sub">If this takes long, check your connection.</p>
+        </div>
+        <div className="rail">
+          <Confirm label="Leave room" again="Leave this room?" onConfirm={leave} />
+        </div>
+      </main>
+    );
+  }
+  const trouble = state && status !== "online" ? "Reconnecting" : state?.paused ? "paused" : "";
   return (
     <>
       {state ? <Room /> : <Home key={invite} invitedTo={invite} />}
-      <div className="notices" role="status">
-        {state && status !== "online" && <p>Reconnecting</p>}
-        {state?.paused && status === "online" && <Paused />}
-        {notice && <p>{notice}</p>}
-      </div>
+      <Notices trouble={trouble} notice={notice} />
       {needsTap && (
         <div className="tap">
           <button onClick={turnOnSound}>Turn on sound</button>
         </div>
       )}
     </>
+  );
+}
+
+/** A popover, shown again for each message so that it sits above an open dialog. */
+function Notices({ trouble, notice }: { trouble: string; notice: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!trouble && !notice) return;
+    const shown = box.current;
+    // Older phones have no popovers, and show this as a plain element.
+    shown?.showPopover?.();
+    return () => shown?.hidePopover?.();
+  }, [trouble, notice]);
+  return (
+    <div className="notices" role="status" popover="manual" ref={box}>
+      {trouble === "paused" ? <Paused /> : trouble && <p>{trouble}</p>}
+      {notice && <p>{notice}</p>}
+    </div>
   );
 }
 

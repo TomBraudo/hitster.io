@@ -121,7 +121,7 @@ def test_steal_queue_then_reveal(serve):
     dan.send("steal")
     assert dan.until("state")["next_to_pick"] == dan.id
     omer.send("steal")
-    assert omer.error() == "Too late to steal"  # with one card down, there was one place
+    assert omer.error() == "No places left to steal"
     dan.send("pick_steal", slot=1)
     result = omer.until_phase("reveal")
     # Slots 0 and 1 are both taken, so somebody was right.
@@ -524,3 +524,51 @@ def test_no_wait_once_every_place_is_taken(serve):
     dan.send("steal")
     dan.send("pick_steal", slot=1)
     omer.until_phase("reveal")
+
+
+def test_removing_a_stealer_frees_their_place(serve):
+    maya, dan, omer = begin(serve(steal_seconds=60))
+    maya.send("lock_in", slot=0)
+    dan.until_phase("stealing")
+    dan.send("steal")
+    omer.until("state", lambda s: s["steals"] and s["steal_seconds_left"] is None)
+    maya.send("remove_player", player_id=dan.id)
+    omer.until("state", lambda s: not s["steals"] and s["phase"] == "stealing" and s["steal_seconds_left"])
+    omer.send("steal")
+    omer.until("state", lambda s: s["next_to_pick"] == omer.id)
+
+
+# Leaving for good
+
+
+def test_leaving_the_lobby_frees_the_name(serve):
+    table = serve()
+    maya, dan = table.lobby("Maya", "Dan")
+    dan.send("leave")
+    maya.until("state", lambda s: names(s) == ["Maya"])
+    table.seat(type="join", code=maya.welcome["code"], name="Dan")
+
+
+def test_next_player_becomes_host_when_the_host_leaves(serve):
+    maya, dan, omer = begin(serve())
+    maya.until("play")
+    maya.send("leave")
+    state = omer.until("state", lambda s: s["host_id"] == dan.id)
+    assert names(state) == ["Dan", "Omer"] and not state["paused"]
+    assert dan.until("play")["song_number"] == state["song_number"]
+
+
+def test_leaving_works_while_paused(serve):
+    maya, dan, omer = begin(serve())
+    maya.drop()
+    dan.until("state", lambda s: s["paused"])
+    dan.send("leave")
+    omer.until("state", lambda s: names(s) == ["Maya", "Omer"] and s["paused"])
+
+
+def test_room_closes_when_the_last_player_leaves(serve):
+    table = serve()
+    [maya] = table.lobby("Maya")
+    maya.send("leave")
+    maya.closed()
+    assert table.phone(type="join", code=maya.welcome["code"], name="Dan").error() == "No room with that code"
