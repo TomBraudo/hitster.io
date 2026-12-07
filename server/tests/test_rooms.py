@@ -509,8 +509,7 @@ def test_no_wait_when_nobody_can_steal(serve):
     for turn in range(2):  # Dan skips twice, leaving him no tokens
         maya.send("skip_player")
         maya.until("state", lambda s: s["active_id"] == dan.id)
-        dan.until("state", lambda s: s["active_id"] == dan.id)
-        dan.send("skip_song")
+        dan.send("skip_song", song_number=maya.state["song_number"])
         maya.until("state", lambda s: s["players"][1]["tokens"] == 1 - turn)
         maya.send("skip_player")
         maya.until("state", lambda s: s["active_id"] == maya.id)
