@@ -17,7 +17,7 @@ A Hitster-style party game with no physical cards. Everyone is in the same room:
 3. **Each turn:**
    - The host's phone plays the clip and shows only "Mystery song". The host or active player can replay it.
    - The active player drags the mystery song into place in their timeline, can type the title and artist, and locks in.
-   - Everyone else has 10 seconds to tap "Steal". It costs 1 token; the first tap gets first choice, and each slot can be claimed once. Each stealer has 15 seconds to pick.
+   - Everyone else has 10 seconds to tap "Steal". It costs 1 token; the first tap gets first choice, and each slot can be claimed once. Each stealer has 15 seconds to pick. The wait is skipped when nobody can steal.
    - The song is revealed. If the active player is right, they keep the card; otherwise a correct stealer gets it. Same-year songs can go in either order.
    - A correct title and artist earn 1 token (max 5).
 4. **Other token use:** 1 to skip a song.

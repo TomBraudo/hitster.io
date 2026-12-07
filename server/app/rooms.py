@@ -268,11 +268,13 @@ class Room:
         if game is None:
             self._broadcast()
             return
+        if game.phase is Phase.STEALING and not game.anyone_can_steal:
+            game.close_steals()
         if game.phase is Phase.STEALING and game.turn.steals_closed and game.next_to_pick is None:
             game.reveal()
             self._closing_decades = [d for d in DECADES if d != game.turn.song.year // 10 * 10]
             random.shuffle(self._closing_decades)
-        if game.phase is not Phase.STEALING:
+        if game.phase is not Phase.STEALING or game.turn.steals_closed:
             self._steal_timer.stop()
         if game.phase in (Phase.REVEAL, Phase.FINISHED):
             self._stop_loading()

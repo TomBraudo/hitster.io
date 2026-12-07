@@ -121,7 +121,7 @@ def test_steal_queue_then_reveal(serve):
     dan.send("steal")
     assert dan.until("state")["next_to_pick"] == dan.id
     omer.send("steal")
-    assert omer.error() == "No places left to steal"
+    assert omer.error() == "Too late to steal"  # with one card down, there was one place
     dan.send("pick_steal", slot=1)
     result = omer.until_phase("reveal")
     # Slots 0 and 1 are both taken, so somebody was right.
@@ -501,3 +501,27 @@ def test_broken_songs_are_swapped_again_on_the_next_turn(serve):
     assert maya.until("play")["song_number"] == 4
     maya.send("skip_player")
     assert maya.until("play")["song_number"] == 6
+
+
+def test_no_wait_when_nobody_can_steal(serve):
+    songs = [Song(i, f"Song {i}", ("Band",), 1985) for i in range(40)]
+    maya, dan = begin(serve(songs=songs, steal_seconds=60), "Maya", "Dan")
+    for turn in range(2):  # Dan skips twice, leaving him no tokens
+        maya.send("skip_player")
+        maya.until("state", lambda s: s["active_id"] == dan.id)
+        dan.until("state", lambda s: s["active_id"] == dan.id)
+        dan.send("skip_song")
+        maya.until("state", lambda s: s["players"][1]["tokens"] == 1 - turn)
+        maya.send("skip_player")
+        maya.until("state", lambda s: s["active_id"] == maya.id)
+    maya.send("lock_in", slot=0)
+    assert maya.until_phase("reveal")["reveal"]["card_to"] == maya.id
+
+
+def test_no_wait_once_every_place_is_taken(serve):
+    maya, dan, omer = begin(serve(steal_seconds=60))
+    maya.send("lock_in", slot=0)
+    dan.until_phase("stealing")
+    dan.send("steal")
+    dan.send("pick_steal", slot=1)
+    omer.until_phase("reveal")

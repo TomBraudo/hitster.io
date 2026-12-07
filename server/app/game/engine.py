@@ -127,6 +127,13 @@ class Game:
         self.turn.steals.append(Steal(player_id))
 
     @property
+    def anyone_can_steal(self) -> bool:
+        stealing = {s.player_id for s in self.turn.steals}
+        return len(stealing) < len(self.active.timeline) and any(
+            p.tokens >= STEAL_COST and p is not self.active and p.id not in stealing for p in self.players
+        )
+
+    @property
     def next_to_pick(self) -> str | None:
         if self.phase is not Phase.STEALING:
             return None
