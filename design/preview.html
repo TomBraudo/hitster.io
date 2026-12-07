@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Design preview</title>
+<style>
+@font-face{font-family:Anybody;src:url(fonts/anybody-latin.woff2);font-weight:100 900;font-stretch:50% 150%}
+@font-face{font-family:"Open Sans";src:url(fonts/opensans-latin.woff2);font-weight:300 800;font-stretch:75% 100%}
+@font-face{font-family:"Open Sans";src:url(fonts/opensans-hebrew.woff2);font-weight:300 800;font-stretch:75% 100%;unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+FB1D-FB4F}
+:root{--felt:#12453E;--rail:#0C332E;--ink:#0B2B27;--blank:#F5F7F2;--chalk:#A9C7BE;
+--d60:#FF7350;--d70:#F2A922;--d80:#FF8CC3;--d90:#4FD0C0;--d00:#B9D6F5;--d10:#B79CF2;--d20:#CBE54E}
+*{box-sizing:border-box;margin:0}
+body{background:#D5DDD8;color:var(--ink);font:16px/1.4 "Open Sans",sans-serif;padding:24px 16px}
+.wall{display:flex;flex-wrap:wrap;gap:32px;justify-content:center}
+figure{width:360px;max-width:100%}
+figcaption{padding-bottom:8px;font-weight:600}
+.phone{position:relative;height:700px;background:var(--felt);color:var(--blank);border-radius:28px;overflow:hidden;display:flex;flex-direction:column}
+.main{flex:1;padding:28px 20px 12px;min-height:0}
+.rail{background:var(--rail);padding:16px 20px 24px;display:grid;gap:12px}
+h2{font:700 32px/1.05 Anybody,sans-serif;font-stretch:90%}
+.sub{color:var(--chalk);margin-top:6px}
+button{font:700 20px/1 "Open Sans",sans-serif;min-height:56px;border:0;border-radius:28px;padding:0 24px;background:var(--blank);color:var(--ink);cursor:pointer}
+button.quiet{background:none;color:var(--blank);box-shadow:inset 0 0 0 2px var(--chalk);font-size:16px;min-height:48px}
+button:disabled{background:#2A5A52;color:var(--chalk);cursor:default}
+:focus-visible{outline:3px solid var(--blank);outline-offset:3px}
+input{width:100%;height:48px;border:2px solid var(--chalk);border-radius:8px;background:none;color:var(--blank);font:16px "Open Sans",sans-serif;padding:0 12px}
+label{font-size:14px;color:var(--chalk);display:grid;gap:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* spines */
+.stack{position:relative;margin-top:20px}
+.spine{height:52px;margin-bottom:3px;border-radius:3px;color:var(--ink);display:flex;align-items:center;gap:14px;padding:0 14px}
+.spine b{font:800 20px/1 Anybody,sans-serif;font-stretch:110%;width:66px;flex:none}
+.spine span{font-stretch:75%;line-height:1.15;min-width:0}
+.spine strong,.spine small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spine small{font-size:14px}
+.blank{background:var(--blank);font-weight:700;animation:in .18s ease-out}
+@keyframes in{from{height:0;opacity:0}}
+#turn .spine{position:absolute;left:0;right:0;top:0;margin:0;animation:none;transition:transform .2s cubic-bezier(.2,.8,.3,1)}
+#turn .blank{justify-content:space-between;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2}
+#turn .blank::after{content:"";width:20px;height:14px;border:solid var(--ink);border-width:2px 0;background:linear-gradient(var(--ink),var(--ink)) center/100% 2px no-repeat}
+#turn .blank.held{cursor:grabbing;transition:none;box-shadow:0 8px 20px rgba(4,24,21,.55)}
+/* lobby */
+.code{font:900 64px/1 Anybody,sans-serif;font-stretch:120%;margin:14px 0 8px}
+.people{list-style:none;padding:0;margin-top:28px}
+.people li{font-size:20px;font-weight:600;padding:10px 0;display:flex;justify-content:space-between}
+.people em{font:14px "Open Sans",sans-serif;color:var(--chalk);align-self:center}
+.pick{border:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pick legend{font-size:14px;color:var(--chalk);padding-bottom:6px}
+.pick label{position:relative;display:block}
+.pick input{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
+.pick span{display:grid;place-items:center;height:48px;border-radius:24px;box-shadow:inset 0 0 0 2px var(--chalk);color:var(--blank);font-size:16px;font-weight:700}
+.pick input:checked+span{background:var(--blank);color:var(--ink)}
+.pick input:focus-visible+span{outline:3px solid var(--blank);outline-offset:3px}
+.count{font:800 32px/1 Anybody,sans-serif}
+/* reveal */
+.bands{position:absolute;inset:0;display:flex;flex-direction:column}
+.band{flex:1 1 0;min-height:0;overflow:hidden;color:var(--ink);display:flex;align-items:center;padding-left:20px;font:800 32px/1 Anybody,sans-serif;font-stretch:120%;transition:flex-grow .28s cubic-bezier(.6,0,.2,1)}
+.band.shut{flex-grow:0}
+.done .band{font-size:0}
+.result{position:absolute;inset:0;color:var(--ink);padding:28px 20px 24px;display:flex;flex-direction:column;visibility:hidden}
+.done .result{visibility:visible}
+.year{font:900 200px/.9 Anybody,sans-serif;font-stretch:50%;margin:auto 0 20px;white-space:nowrap;transform-origin:bottom}
+.done .year{animation:land .3s cubic-bezier(.2,1.4,.4,1)}
+@keyframes land{from{transform:scaleY(.3)}}
+.song{font-size:32px;line-height:1.1;font-weight:800;font-stretch:80%}
+.by{font-size:20px;margin-top:4px}
+.won{margin:auto 0 20px;font-size:20px;font-weight:700}
+.won small{display:block;font-size:16px;font-weight:400}
+.result button{background:var(--ink);color:var(--blank)}
+.result :focus-visible{outline-color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="wall">
+<figure><figcaption>Lobby, on the host's phone</figcaption><div class="phone"><div class="main">
+<h2>Join with this code</h2><div class="code">KQZM</div>
+<ul class="people"><li>Maya<em>Host</em></li><li>Dan</li><li><bdi>נועה</bdi></li><li>Omer</li></ul></div>
+<div class="rail"><fieldset class="pick"><legend>Cards to win</legend><label><input type="radio" name="n"><span>5</span></label><label><input type="radio" name="n" checked><span>7</span></label><label><input type="radio" name="n"><span>10</span></label></fieldset>
+<button class="quiet">Share link</button><button>Start game</button></div></div></figure>
+
+<figure><figcaption>Your turn: drag the mystery song</figcaption><div class="phone"><div class="main">
+<h2>Maya, your turn</h2><p class="sub">5 of 7 cards, 2 tokens</p><div class="stack" id="turn"></div></div>
+<div class="rail"><div class="two"><label>Title<input id="t"></label><label>Artist<input id="a"></label></div><button id="lock">Lock in</button></div></div></figure>
+
+<figure><figcaption>Steal, on Dan's phone</figcaption><div class="phone"><div class="main">
+<h2>Maya locked in</h2><p class="sub">Think it goes somewhere else?</p><div class="stack" id="steal"></div></div>
+<div class="rail"><div><span class="count">7</span> seconds left</div><button>Steal for 1 token</button></div></div></figure>
+
+<figure><figcaption>Reveal, on every phone at once</figcaption><div class="phone" id="rev"><div class="bands"></div>
+<div class="result"><div class="year">1989</div><p class="song">Like a Prayer</p><p class="by">Madonna</p><p class="won">Maya keeps the card<small>Title and artist correct: 1 token earned</small></p><button id="again">Play the reveal again</button></div></div></figure>
+</div>
+<script>{
+const songs=[[1967,'Respect','Aretha Franklin'],[1976,'Dancing Queen','ABBA'],[1996,'Wannabe','Spice Girls'],[2003,'Crazy in Love','Beyoncé feat. Jay-Z'],[2019,'Blinding Lights','The Weeknd']];
+const dec=y=>'d'+String(Math.floor(y%100/10)*10).padStart(2,'0');
+const spine=([y,t,a])=>`<div class="spine" style="background:var(--${dec(y)})"><b>${y}</b><span><strong>${t}</strong><small>${a}</small></span></div>`;
+const rows=songs.map(spine);rows.splice(2,0,`<div class="spine blank">Maya's pick</div>`);
+document.getElementById('steal').innerHTML=rows.join('');
+
+// Turn: each bar sits in a slot; the songs slide to make room for the mystery song.
+const H=55,n=songs.length,turn=document.getElementById('turn');
+turn.style.height=(n+1)*H+'px';
+turn.innerHTML=songs.map(spine).join('')+'<div class="spine blank" tabindex="0" role="slider" aria-orientation="vertical" aria-label="Mystery song position" aria-valuemin="1" aria-valuemax="'+(n+1)+'">Mystery song</div>';
+const bars=[...turn.children],card=bars.pop();
+const where=i=>i===0?`Before ${songs[0][0]}`:i===n?`After ${songs[n-1][0]}`:`Between ${songs[i-1][0]} and ${songs[i][0]}`;
+let at=2,drag=null;
+const move=i=>{
+  at=Math.max(0,Math.min(n,i));
+  bars.forEach((b,k)=>b.style.transform=`translateY(${(k+(k>=at))*H}px)`);
+  if(!drag)card.style.transform=`translateY(${at*H}px)`;
+  card.setAttribute('aria-valuenow',at+1);card.setAttribute('aria-valuetext',where(at));
+};
+card.onpointerdown=e=>{if(drag||e.button)return;drag={id:e.pointerId,y:e.clientY,from:at*H};card.classList.add('held')};
+addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const y=Math.max(-12,Math.min(n*H+12,drag.from+e.clientY-drag.y));
+  card.style.transform=`translateY(${y}px)`;
+  const i=Math.round(y/H);if(i!==at)move(i);
+});
+const drop=e=>{if(!drag||e.pointerId!==drag.id)return;drag=null;card.classList.remove('held');move(at)};
+addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
+card.onkeydown=e=>{const d={ArrowUp:-1,ArrowDown:1}[e.key];if(d){e.preventDefault();move(at+d)}};
+move(at);
+const rev=document.getElementById('rev'),bands=rev.querySelector('.bands'),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const D=['60','70','80','90','00','10','20'];
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches||location.hash==='#still';
+const play=async()=>{
+  rev.classList.remove('done');
+  bands.innerHTML=D.map(d=>`<div class="band" style="background:var(--d${d})">${d}s</div>`).join('');
+  const shut=i=>bands.children[i].classList.add('shut');
+  if(location.hash==='#bands')return;
+  if(!still)await wait(900);
+  for(const i of [4,0,6,3,1]){shut(i);if(!still)await wait(330)}
+  if(!still)await wait(900);
+  shut(5);if(!still)await wait(300);
+  rev.classList.add('done');
+};
+document.getElementById('again').onclick=play;play();
+}</script></body></html>
